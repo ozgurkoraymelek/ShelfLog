@@ -1,0 +1,212 @@
+{% extends "layout.html" %}
+{% block title %}My Shelf{% endblock %}
+{% block main %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">{{ username }}'s Library</h2>
+        <small class="text-muted">Track your reading progress, ratings, and yearly milestones.</small>
+    </div>
+    <div class="d-flex gap-2">
+        <form action="/seed" method="post">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">+ Load Sample Books</button>
+        </form>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addBookModal">+ Add New Book</button>
+    </div>
+</div>
+
+<!-- Stats & Yearly Goal Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card p-3">
+            <small class="text-muted">Total Books</small>
+            <h3 class="fw-bold mb-0">{{ total_books }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card p-3">
+            <small class="text-muted">Completed</small>
+            <h3 class="fw-bold text-success mb-0">{{ completed_books }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card p-3">
+            <small class="text-muted">Pages Read</small>
+            <h3 class="fw-bold text-primary mb-0">{{ total_pages_read }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">Yearly Goal ({{ completed_books }}/{{ yearly_goal }})</small>
+                <a href="#" class="small text-decoration-none" data-bs-toggle="modal" data-bs-target="#goalModal">Edit</a>
+            </div>
+            <div class="progress mt-2" style="height: 18px;">
+                <div class="progress-bar bg-success" style="width: {{ goal_percent }}%;">{{ goal_percent }}%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter & Search Bar -->
+<form method="get" action="/" class="row g-2 mb-4">
+    <div class="col-md-5">
+        <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by title or author...">
+    </div>
+    <div class="col-md-4">
+        <select name="status" class="form-select">
+            <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses</option>
+            {% for s in statuses %}
+                <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-dark flex-grow-1">Filter</button>
+        <a href="/" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<!-- Books Grid -->
+{% if books %}
+<div class="row g-4">
+    {% for book in books %}
+    {% set pct = ((book.pages_read / book.total_pages) * 100) | round | int if book.total_pages > 0 else 0 %}
+    <div class="col-md-6">
+        <div class="card book-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge {% if book.status == 'Completed' %}bg-success{% elif book.status == 'Reading' %}bg-primary{% else %}bg-secondary{% endif %} mb-1">{{ book.status }}</span>
+                    <span class="badge bg-light text-dark border mb-1">{{ book.genre }}</span>
+                    <h5 class="fw-bold mb-0">{{ book.title }}</h5>
+                    <p class="text-muted small mb-2">by {{ book.author }}</p>
+                </div>
+                <div class="star-rating">
+                    {% for i in range(book.rating) %}★{% endfor %}{% for i in range(5 - book.rating) %}☆{% endfor %}
+                </div>
+            </div>
+
+            {% if book.notes %}
+                <p class="small bg-light p-2 rounded fst-italic mb-2">"{{ book.notes }}"</p>
+            {% endif %}
+
+            <div class="mb-2">
+                <div class="d-flex justify-content-between small text-muted">
+                    <span>Progress: {{ book.pages_read }} / {{ book.total_pages }} pages</span>
+                    <span>{{ pct }}%</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar" style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+
+            <form action="/update/{{ book.id }}" method="post" class="row g-2 align-items-center mt-auto pt-2 border-top">
+                <div class="col-4">
+                    <select name="status" class="form-select form-select-sm">
+                        {% for s in statuses %}
+                            <option value="{{ s }}" {% if book.status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-3">
+                    <input type="number" name="pages_read" value="{{ book.pages_read }}" min="0" max="{{ book.total_pages }}" class="form-control form-control-sm" title="Pages Read">
+                </div>
+                <div class="col-2">
+                    <select name="rating" class="form-select form-select-sm" title="Rating">
+                        {% for r in range(6) %}
+                            <option value="{{ r }}" {% if book.rating == r %}selected{% endif %}>{{ r }}★</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-3 d-flex gap-1">
+                    <button type="submit" class="btn btn-sm btn-outline-primary flex-grow-1">Save</button>
+                </div>
+            </form>
+            <form action="/delete/{{ book.id }}" method="post" class="mt-1 text-end">
+                <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">Remove</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 bg-white rounded shadow-sm">
+    <h5>No books found on your shelf yet.</h5>
+    <p class="text-muted">Click <strong>+ Add New Book</strong> or <strong>+ Load Sample Books</strong> to get started!</p>
+</div>
+{% endif %}
+
+<!-- Add Book Modal -->
+<div class="modal fade" id="addBookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="/add" method="post" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Add a Book</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label">Title</label>
+                    <input name="title" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Author</label>
+                    <input name="author" class="form-control" required>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label">Genre</label>
+                        <select name="genre" class="form-select">
+                            {% for g in genres %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-select">
+                            {% for s in statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <label class="form-label">Total Pages</label>
+                        <input type="number" name="total_pages" value="250" min="1" class="form-control" required>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label">Pages Read</label>
+                        <input type="number" name="pages_read" value="0" min="0" class="form-control" required>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label">Rating (0-5)</label>
+                        <input type="number" name="rating" value="0" min="0" max="5" class="form-control">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Personal Notes</label>
+                    <textarea name="notes" rows="2" class="form-control" placeholder="Favorite quote or key takeaway..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-primary">Add to Shelf</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Goal Modal -->
+<div class="modal fade" id="goalModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <form action="/goal" method="post" class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Set Yearly Book Goal</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="number" name="yearly_goal" value="{{ yearly_goal }}" min="1" max="500" class="form-control" required>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-success btn-sm">Update Goal</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

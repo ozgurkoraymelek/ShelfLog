@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% block title %}Analytics{% endblock %}
+{% block main %}
+<h2 class="fw-bold mb-4">Reading Analytics</h2>
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card stat-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Books & Pages by Genre</h5>
+            {% if genre_rows %}
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Genre</th>
+                        <th class="text-end">Books</th>
+                        <th class="text-end">Pages Read</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in genre_rows %}
+                    <tr>
+                        <td>{{ row.genre }}</td>
+                        <td class="text-end">{{ row.count }}</td>
+                        <td class="text-end">{{ row.pages }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-muted">Add books to see genre analytics.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card stat-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Top Rated Books</h5>
+            {% if top_rated %}
+            <ul class="list-group list-group-flush">
+                {% for b in top_rated %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <strong>{{ b.title }}</strong>
+                        <div class="small text-muted">{{ b.author }} · {{ b.genre }}</div>
+                    </div>
+                    <span class="badge bg-warning text-dark">{{ b.rating }} / 5 ★</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted">Rate your books to populate your top list.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
